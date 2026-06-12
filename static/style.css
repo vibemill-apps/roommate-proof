@@ -1,0 +1,23 @@
+body {
+    background-color: #f8f9fa;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+}
+.card {
+    border-radius: 1rem;
+    box-shadow: 0 0.125rem 0.25rem rgba(0,0,0,0.075);
+    transition: box-shadow 0.2s;
+}
+.card:hover {
+    box-shadow: 0 0.5rem 1rem rgba(0,0,0,0.15);
+}
+.photo-thumb {
+    max-width: 100%;
+    max-height: 150px;
+    object-fit: cover;
+    border-radius: 0.5rem;
+    cursor: pointer;
+}
+.badge-pending { background-color: #ffeeba; color: #856404; }
+.badge-verified { background-color: #d4edda; color: #155724; }
+.badge-disputed { background-color: #f8d7da; color: #721c24; }
+.btn-action { min-width: 80px; }
