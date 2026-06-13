@@ -1,0 +1,107 @@
+{% extends "layout.html" %}
+{% block head %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+{% endblock %}
+{% block content %}
+<h1 class="mb-4">Shared Chores & Tasks</h1>
+
+<!-- Add Task Form -->
+<div class="card mb-4">
+    <div class="card-body">
+        <h5 class="card-title">Add New Task</h5>
+        <form method="POST" action="{{ url_for('add_task') }}" enctype="multipart/form-data">
+            {{ form.hidden_tag() }}
+            <div class="row g-3">
+                <div class="col-md-6">
+                    {{ form.title.label(class="form-label") }}
+                    {{ form.title(class="form-control" + (" is-invalid" if form.title.errors else "")) }}
+                    {% for error in form.title.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+                </div>
+                <div class="col-md-3">
+                    {{ form.due_date.label(class="form-label") }}
+                    {{ form.due_date(class="form-control flatpickr" + (" is-invalid" if form.due_date.errors else "")) }}
+                    {% for error in form.due_date.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+                </div>
+                <div class="col-md-3">
+                    {{ form.assigned_to.label(class="form-label") }}
+                    {{ form.assigned_to(class="form-select" + (" is-invalid" if form.assigned_to.errors else "")) }}
+                    {% for error in form.assigned_to.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+                </div>
+                <div class="col-12">
+                    {{ form.description.label(class="form-label") }}
+                    {{ form.description(class="form-control" + (" is-invalid" if form.description.errors else "")) }}
+                    {% for error in form.description.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+                </div>
+                <div class="col-12">
+                    <button type="submit" class="btn btn-primary">Add Task</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Task list -->
+<div class="row">
+    {% for task in tasks %}
+    <div class="col-md-6 col-lg-4 mb-4">
+        <div class="card h-100">
+            <div class="card-body">
+                <h5 class="card-title d-flex justify-content-between">
+                    {{ task.title }}
+                    <span class="badge {% if task.status == 'pending' %}bg-secondary{% elif task.status == 'verified' %}bg-success{% elif task.status == 'disputed' %}bg-danger{% elif task.status == 'completed' %}bg-info{% endif %}">
+                        {{ task.status }}
+                    </span>
+                </h5>
+                <p class="card-text text-muted">{{ task.description }}</p>
+                <ul class="list-unstyled small">
+                    <li><strong>Assigned to:</strong> {{ task.assignee.username if task.assignee else 'Unassigned' }}</li>
+                    <li><strong>Due:</strong> {{ task.due_date.strftime('%b %d, %Y') if task.due_date else 'No deadline' }}</li>
+                    <li><strong>Created by:</strong> {{ task.creator.username }}</li>
+                </ul>
+                {% if task.photo_path %}
+                <div class="mt-2">
+                    <img src="{{ url_for('static', filename='uploads/' + task.photo_path) }}" class="photo-thumb" alt="Proof photo" onclick="window.open(this.src)">
+                </div>
+                {% endif %}
+                <div class="mt-3 d-flex flex-wrap gap-1">
+                    {% if current_user.id == task.assigned_to or current_user == task.creator %}
+                        {% if task.status == 'pending' %}
+                            <form method="POST" action="{{ url_for('complete_task', task_id=task.id) }}" enctype="multipart/form-data" class="d-inline">
+                                <input type="file" name="photo" accept="image/*" required class="form-control form-control-sm d-inline" style="width: auto;">
+                                <button type="submit" class="btn btn-sm btn-success">Mark Done (with photo)</button>
+                            </form>
+                        {% endif %}
+                        {% if task.status == 'completed' and current_user != task.assignee %}
+                            <form method="POST" action="{{ url_for('verify_task', task_id=task.id) }}" class="d-inline">
+                                <button type="submit" class="btn btn-sm btn-outline-success">Verify</button>
+                            </form>
+                            <form method="POST" action="{{ url_for('dispute_task', task_id=task.id) }}" class="d-inline">
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Dispute</button>
+                            </form>
+                        {% endif %}
+                        {% if task.status == 'disputed' %}
+                            <form method="POST" action="{{ url_for('reopen_task', task_id=task.id) }}" class="d-inline">
+                                <button type="submit" class="btn btn-sm btn-warning">Reopen</button>
+                            </form>
+                        {% endif %}
+                        <form method="POST" action="{{ url_for('delete_task', task_id=task.id) }}" class="d-inline" onsubmit="return confirm('Delete this task?')">
+                            <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+                        </form>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="col-12 text-center py-5">
+        <p class="text-muted">No tasks yet. Create one above!</p>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+flatpickr('.flatpickr', { dateFormat: 'Y-m-d' });
+</script>
+{% endblock %}
